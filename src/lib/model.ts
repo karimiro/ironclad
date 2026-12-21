@@ -23,11 +23,13 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-export function createInitialState(now: number): TrackerState {
+export function createInitialState(now: number, wipedAt = 0): TrackerState {
+  const wipe = isNum(wipedAt) && wipedAt > 0 ? wipedAt : 0;
   return {
     version: SCHEMA_VERSION,
     startedAt: now,
-    highWater: now,
+    highWater: Math.max(now, wipe),
+    wipedAt: wipe,
     onboarded: false,
     relapses: [],
     journal: [],
@@ -114,7 +116,8 @@ export function sanitizeState(input: unknown): TrackerState | null {
   const theme: Theme = rawSettings.theme === 'light' || rawSettings.theme === 'system' ? rawSettings.theme : 'dark';
   const settings: Settings = { theme, name: str(rawSettings.name, 40) };
 
-  const allTimes = [startedAt, ...relapses.map((r) => r.at), ...journal.map((j) => j.updatedAt)];
+  const wipedAt = isNum(input.wipedAt) && input.wipedAt > 0 ? input.wipedAt : 0;
+  const allTimes = [startedAt, wipedAt, ...relapses.map((r) => r.at), ...journal.map((j) => j.updatedAt)];
   const highWater = Math.max(isNum(input.highWater) ? input.highWater : 0, ...allTimes);
   const createdAt = isNum(input.createdAt) && input.createdAt > 0 ? input.createdAt : startedAt;
   const updatedAt = isNum(input.updatedAt) ? input.updatedAt : createdAt;
@@ -123,6 +126,7 @@ export function sanitizeState(input: unknown): TrackerState | null {
     version: SCHEMA_VERSION,
     startedAt,
     highWater,
+    wipedAt,
     onboarded: Boolean(input.onboarded),
     relapses,
     journal,

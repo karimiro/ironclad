@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, ShieldCheck, Timer, WifiOff } from 'lucide-react';
 import { LogoMark } from './Logo';
+import { AuthPanel } from './AuthPanel';
 import { useTracker } from '../store';
 import { fromDateTimeLocal, toDateTimeLocal } from '../lib/dates';
 
@@ -46,7 +47,7 @@ export function Onboarding() {
           </li>
           <li>
             <span className="point-icon"><ShieldCheck size={18} /></span>
-            <span><strong>Completely private.</strong> No account, no cloud, no tracking. Everything stays in this browser.</span>
+            <span><strong>Private by default.</strong> No account needed, no tracking. Everything stays in this browser unless you choose to sign in and sync.</span>
           </li>
           <li>
             <span className="point-icon"><WifiOff size={18} /></span>
@@ -77,7 +78,8 @@ export function Onboarding() {
             Start my journey <ArrowRight size={18} />
           </button>
         </div>
-        <p className="onboarding-foot">No sign-up. No email. Just you and your streak.</p>
+        <AuthPanel variant="onboarding" />
+        <p className="onboarding-foot">No account needed. Sign in only if you want your streak synced across devices.</p>
       </form>
     </div>
   );

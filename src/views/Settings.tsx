@@ -14,9 +14,11 @@ import {
   Upload,
 } from 'lucide-react';
 import { useTracker } from '../store';
+import { useCloud } from '../cloud';
 import { useInstallPrompt } from '../hooks';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
+import { AuthPanel } from '../components/AuthPanel';
 import { backupFileName, parseBackup, serializeBackup } from '../lib/backup';
 import { downloadTextFile, readFileAsText } from '../lib/download';
 import { formatDateTime, formatFullDate, fromDateTimeLocal, toDateTimeLocal } from '../lib/dates';
@@ -39,6 +41,7 @@ export function Settings() {
   const recalibrateClock = useTracker((s) => s.recalibrateClock);
   const showToast = useTracker((s) => s.showToast);
   const diagnostics = useTracker((s) => s.diagnostics);
+  const cloudUser = useCloud((s) => s.user);
   const { canInstall, installed, promptInstall } = useInstallPrompt();
 
   const [startValue, setStartValue] = useState(() => toDateTimeLocal(data.startedAt));
@@ -107,7 +110,11 @@ export function Settings() {
     eraseAll();
     setEraseOpen(false);
     setEraseText('');
-    showToast('All data erased from this device.');
+    showToast(
+      cloudUser
+        ? 'All data erased from this device and your account. Other devices will clear on their next sync.'
+        : 'All data erased from this device.',
+    );
   };
 
   const install = async () => {
@@ -130,6 +137,8 @@ export function Settings() {
         title="Settings"
         subtitle="Make Ironclad yours — and keep your data safe."
       />
+
+      <AuthPanel variant="settings" />
 
       <section className="card settings-card">
         <div className="settings-card-head">
@@ -297,8 +306,9 @@ export function Settings() {
         <div className="settings-card-head">
           <h2 className="card-title">Data & backup</h2>
           <p className="card-sub">
-            Everything lives on this device only — no account, no server, no tracking. Export a backup before clearing browser data or
-            switching devices.
+            {cloudUser
+              ? 'Saved on this device and backed up to your account whenever you are online. You can still export a manual backup at any time.'
+              : 'Everything lives on this device only — no account, no server, no tracking. Export a backup before clearing browser data or switching devices.'}
           </p>
         </div>
         <div className="data-actions">
@@ -336,7 +346,11 @@ export function Settings() {
       <section className="card settings-card danger-card">
         <div className="settings-card-head">
           <h2 className="card-title">Danger zone</h2>
-          <p className="card-sub">This deletes your streak, history, journal and settings from this device. It cannot be undone.</p>
+          <p className="card-sub">
+            {cloudUser
+              ? 'This deletes your streak, history, journal and settings from this device and from your account. It cannot be undone.'
+              : 'This deletes your streak, history, journal and settings from this device. It cannot be undone.'}
+          </p>
         </div>
         <button type="button" className="btn btn-danger" onClick={() => setEraseOpen(true)}>
           <Trash2 size={16} /> Erase everything
@@ -396,8 +410,15 @@ export function Settings() {
       <Modal open={eraseOpen} onClose={() => setEraseOpen(false)} title="Erase everything?" size="sm">
         <div className="reset-body">
           <div className="reset-icon reset-icon-danger"><TriangleAlert size={22} /></div>
-          <p className="reset-lead">This permanently deletes your streak, history, journal and settings from this device.</p>
+          <p className="reset-lead">
+            {cloudUser
+              ? 'This permanently deletes your streak, history, journal and settings from this device and from your synced account.'
+              : 'This permanently deletes your streak, history, journal and settings from this device.'}
+          </p>
           <p className="reset-note">
+            {cloudUser
+              ? 'Other devices signed in to your account will be cleared on their next sync. '
+              : ''}
             If you might want your data later, export a backup first. Type <strong>ERASE</strong> below to confirm.
           </p>
           <label className="field">

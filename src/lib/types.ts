@@ -35,6 +35,12 @@ export interface TrackerState {
   startedAt: number;
   /** Highest effective time ever observed — the rollback guard. */
   highWater: number;
+  /**
+   * Effective epoch ms of the last "Erase everything". States with a newer
+   * wipe supersede older history when devices sync, so erased data cannot be
+   * resurrected from a stale device. 0 means never erased.
+   */
+  wipedAt: number;
   onboarded: boolean;
   relapses: Relapse[];
   journal: JournalEntry[];

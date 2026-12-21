@@ -44,6 +44,10 @@ interface TrackerStore {
   updateSettings: (patch: Partial<Settings>) => void;
   recalibrateClock: () => void;
   importState: (state: TrackerState) => void;
+  /** Adopts a merged cloud snapshot without bumping updatedAt (no echo loop). */
+  applySyncedState: (state: TrackerState) => void;
+  /** Clears this device after signing out so the next person starts fresh. */
+  wipeLocalForSignOut: () => void;
   eraseAll: () => void;
   showToast: (text: string, opts?: Omit<ToastMessage, 'id' | 'text'>) => void;
   dismissToast: () => void;
@@ -205,11 +209,39 @@ export const useTracker = create<TrackerStore>((set, get) => {
       set({ data: next, now });
     },
 
-    eraseAll: () => {
+    applySyncedState: (incoming) => {
+      clock.raiseHighWater(Math.max(incoming.highWater, incoming.startedAt));
+      const now = clock.now();
+      const next: TrackerState = {
+        ...incoming,
+        highWater: Math.max(incoming.highWater, clock.getHighWater()),
+      };
+      saveState(next);
+      lastPersistAt = now;
+      lastIdbMirrorAt = now;
+      void idbSave(next);
+      set({ data: next, now });
+    },
+
+    wipeLocalForSignOut: () => {
       const now = clock.now();
       clearState();
       void idbClear();
       const fresh = createInitialState(now);
+      fresh.highWater = Math.max(now, clock.getHighWater());
+      saveState(fresh);
+      lastPersistAt = now;
+      lastIdbMirrorAt = now;
+      set({ data: fresh, now });
+    },
+
+    eraseAll: () => {
+      const now = clock.now();
+      clearState();
+      void idbClear();
+      // wipedAt lets other signed-in devices learn about the erase instead of
+      // syncing old history back.
+      const fresh = createInitialState(now, now);
       fresh.highWater = Math.max(now, clock.getHighWater());
       saveState(fresh);
       lastPersistAt = now;

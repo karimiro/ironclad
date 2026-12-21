@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
   Award,
+  Cloud,
   CloudOff,
   History as HistoryIcon,
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { initTracker, useTracker } from './store';
+import { initCloud, useCloud } from './cloud';
 import { useRoute, useThemeEffect } from './hooks';
 import { Brand, LogoMark } from './components/Logo';
 import { ToastHost } from './components/Toast';
@@ -53,12 +55,14 @@ export default function App() {
   const ready = useTracker((s) => s.ready);
   const onboarded = useTracker((s) => s.data.onboarded);
   const theme = useTracker((s) => s.data.settings.theme);
+  const cloudUser = useCloud((s) => s.user);
   const { route, navigate } = useRoute();
 
   useThemeEffect(theme);
 
   useEffect(() => {
     void initTracker();
+    void initCloud();
 
     const tick = () => useTracker.getState().tick();
     const flush = () => useTracker.getState().flush();
@@ -138,7 +142,13 @@ export default function App() {
               Open toolkit
             </button>
           </div>
-          <p className="side-privacy"><CloudOff size={13} /> Private · stored on this device</p>
+          {cloudUser ? (
+            <p className="side-privacy side-privacy-synced" title={cloudUser.email || undefined}>
+              <Cloud size={13} /> Synced to your account
+            </p>
+          ) : (
+            <p className="side-privacy"><CloudOff size={13} /> Private · stored on this device</p>
+          )}
         </div>
       </aside>
 
@@ -146,7 +156,11 @@ export default function App() {
         <button type="button" className="brand-btn" onClick={() => navigate('dashboard')} aria-label="Ironclad — go to dashboard">
           <Brand subtitle={false} />
         </button>
-        <span className="mobile-privacy"><CloudOff size={12} /> Private</span>
+        {cloudUser ? (
+          <span className="mobile-privacy mobile-privacy-synced"><Cloud size={12} /> Synced</span>
+        ) : (
+          <span className="mobile-privacy"><CloudOff size={12} /> Private</span>
+        )}
       </header>
 
       <main className="main">
